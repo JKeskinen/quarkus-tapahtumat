@@ -72,6 +72,51 @@ Kirjautuminen tehdään Quarkusin lomakekirjautumisella. Quarkus **ei** pidä pa
 
 Mavenia ei tarvitse asentaa, koska projektissa on mukana Maven Wrapper (`mvnw`).
 
+### Nopea käynnistys uudella koneella (esim. koulun kone)
+
+Komennot ajetaan PowerShellissä.
+
+**1. Tarkista, mitä koneella on:**
+
+```powershell
+java -version      # pitää olla 21 tai uudempi
+docker version     # Server-osio näkyy, kun Docker Desktop on käynnissä
+git --version
+```
+
+**2. Hae koodi** (tai GitHubista *Code → Download ZIP* ja pura):
+
+```powershell
+git clone https://github.com/JKeskinen/quarkus-tapahtumat.git
+cd quarkus-tapahtumat
+```
+
+**3. Jos Java on vanhempi kuin 21 eikä koneelle saa asentaa ohjelmia**, käytä JDK:ta ilman asennusta:
+
+1. Lataa [adoptium.net](https://adoptium.net/temurin/releases/?version=21&os=windows&arch=x64&package=jdk)-sivulta JDK 21 **.zip**-pakettina (ei .msi).
+2. Pura se kansioon `jdk21` kotihakemistoosi (`C:\Users\<tunnus>\jdk21`).
+3. Ota se käyttöön tässä PowerShell-ikkunassa:
+
+```powershell
+$env:JAVA_HOME = (Get-ChildItem "$HOME\jdk21" -Directory)[0].FullName
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+java -version
+```
+
+Asetus on voimassa vain tässä ikkunassa, joten koneen muut ohjelmat eivät muutu. Älä käytä tiedostoa `dev-env.ps1`, koska sen JDK-polku on tekijän koneelta.
+
+**4. Käynnistä Docker Desktop** ja odota, että siinä lukee *Engine running*.
+
+**5. Käynnistä sovellus:**
+
+```powershell
+.\mvnw quarkus:dev
+```
+
+Ensimmäinen käynnistys lataa Mavenin ja kirjastot, mikä kestää muutaman minuutin. Sovellus on valmis, kun näkyy `Listening on: http://localhost:8080`. Avaa http://localhost:8080 ja kirjaudu tunnuksella `matti` / `matti123`. Sammutus: `q` tai `Ctrl+C`.
+
+**Jos Dockeria ei saa käyntiin**, sovellus ei käynnisty, koska se tarvitsee PostgreSQL-tietokannan. Silloin käytä CSC Rahdissa ajettavaa versiota.
+
 ### Docker Compose (sovellus ja tietokanta konteissa)
 
 Näin sovellus ajetaan samalla tavalla kuin tuotannossa. [docker-compose.yml](docker-compose.yml) käynnistää PostgreSQL-tietokannan ja sovelluksen omiin kontteihinsa, ja sovellus lukee tietokannan osoitteen ja tunnukset ympäristömuuttujista.

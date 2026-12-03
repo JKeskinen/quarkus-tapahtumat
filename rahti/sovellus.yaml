@@ -1,0 +1,94 @@
+# Sovellus CSC Rahdissa (OpenShift).
+# Käyttö: oc apply -f rahti/sovellus.yaml
+# Image viedään ensin Rahdin omaan rekisteriin (ks. docs/08-docker.md).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sovellus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sovellus
+  template:
+    metadata:
+      labels:
+        app: sovellus
+    spec:
+      containers:
+        - name: tapahtumat
+          # Rahdin sisäinen rekisteri: <rekisteri>/<Rahti-projekti>/<image>:<tagi>
+          image: image-registry.openshift-image-registry.svc:5000/tapahtumat-2026/tapahtumat:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            # Samat muuttujat kuin docker-compose.yml:ssä (application.properties, %prod).
+            - name: DB_URL
+              value: jdbc:postgresql://tietokanta:5432/tapahtumat
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: tietokanta
+                  key: POSTGRESQL_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: tietokanta
+                  key: POSTGRESQL_PASSWORD
+            # Kirjautumisevästeen salausavain. Secret luodaan erikseen, jotta avain ei päädy GitHubiin:
+            #   oc create secret generic sovellus --from-literal=SESSION_KEY=<vähintään 16 satunnaista merkkiä>
+            - name: SESSION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: sovellus
+                  key: SESSION_KEY
+          # Rahti tarkistaa Quarkusin terveystarkistuksista (smallrye-health),
+          # onko sovellus valmis ottamaan pyyntöjä vastaan ja onko se yhä elossa.
+          readinessProbe:
+            httpGet:
+              path: /q/health/ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /q/health/live
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          # Rahti sallii enintään 5-kertaisen eron pyynnön (requests) ja ylärajan (limits) välillä.
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sovellus
+spec:
+  selector:
+    app: sovellus
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+# Route antaa sovellukselle julkisen osoitteen (*.rahtiapp.fi).
+# edge: HTTPS päättyy Rahdin reitittimeen, ja http://-pyynnöt ohjataan https://-osoitteeseen.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: sovellus
+spec:
+  to:
+    kind: Service
+    name: sovellus
+  port:
+    targetPort: 8080
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

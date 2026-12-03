@@ -1,0 +1,31 @@
+{#include pohja}
+
+<h1>{tapahtuma.otsikko}</h1>
+
+<p>{tapahtuma.kuvaus ?: ''}</p>
+<p>
+  Alkaa: {tapahtuma.alkamisaika.format('d.M.yyyy HH:mm')}<br />
+  Paikka: {tapahtuma.tapahtumapaikka.nimi},
+  {tapahtuma.tapahtumapaikka.osoite}<br />
+  Järjestäjä: {tapahtuma.jarjestaja.kayttajatunnus}<br />
+  Ilmoittautuneita: {ilmoittautuneita} / {tapahtuma.enimmaisOsallistujat}
+</p>
+
+{! TEHTÄVÄ: nappi toimii, kun TapahtumaControlleriin on tehty POST-metodi. !}
+<form method="post" action="/tapahtumat/{tapahtuma.id}/ilmoittaudu">
+  <button type="submit" class="btn btn-primary">Ilmoittaudu</button>
+</form>
+
+<p class="mt-3"><a href="/tapahtumat">Takaisin</a></p>
+<p>Tähän tulee kommenttiosio</p>
+{#if yllapitaja}
+<h2>Osallistujat</h2>
+<table class="table bg-white">
+  {#for i in osallistujat}
+  <tr>
+    <td>{i.kayttaja.kayttajatunnus}</td>
+    <td>{i.ilmoittautumisaika.format('d.M.yyyy HH:mm')}</td>
+  </tr>
+  {/for}
+</table>
+{/if} {/include}

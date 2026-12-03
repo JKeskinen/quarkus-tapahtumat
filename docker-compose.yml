@@ -1,0 +1,26 @@
+services:
+  tietokanta:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: tapahtumat
+      POSTGRES_USER: tapahtumat
+      POSTGRES_PASSWORD: tapahtumat-salasana
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tapahtumat -d tapahtumat"]
+      interval: 2s
+      retries: 20
+
+  sovellus:
+    build:
+      context: .
+      dockerfile: src/main/docker/Dockerfile.jvm
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://tietokanta:5432/tapahtumat
+      DB_USER: tapahtumat
+      DB_PASSWORD: tapahtumat-salasana
+      SESSION_KEY: paikallisen-demon-salausavain
+    depends_on:
+      tietokanta:
+        condition: service_healthy

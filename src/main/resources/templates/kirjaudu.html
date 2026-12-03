@@ -1,0 +1,15 @@
+{#include pohja}
+
+<h1>Kirjaudu</h1>
+
+{! Osoite /j_security_check ja kenttien nimet ovat Quarkusin määräämät.
+   Quarkus tarkistaa tunnuksen ja salasanan taulusta kayttajat (ks. Kayttaja.java).
+   Testikäyttäjät: db/migration/V2__testidata.sql, esim. matti / matti123. !}
+<form method="post" action="/j_security_check" style="max-width: 300px">
+    <input class="form-control mb-2" name="j_username" placeholder="Käyttäjätunnus">
+    <input class="form-control mb-2" name="j_password" type="password" placeholder="Salasana">
+    <button type="submit" class="btn btn-primary">Kirjaudu</button>
+    
+</form>
+
+{/include}

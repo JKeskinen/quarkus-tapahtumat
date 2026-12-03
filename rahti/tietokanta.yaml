@@ -1,0 +1,71 @@
+# PostgreSQL CSC Rahdissa (OpenShift).
+# Käyttö: oc apply -f rahti/tietokanta.yaml
+# Tunnukset tulevat Secretistä "tietokanta", joka luodaan erikseen komennolla
+# (ks. docs/08-docker.md), jotta salasana ei päädy GitHubiin.
+#
+# Image on Red Hatin/sclorg:n PostgreSQL, joka on tehty OpenShiftille: se toimii
+# satunnaisella käyttäjätunnisteella (UID), jolla Rahti ajaa kontit.
+
+# Pysyvä levy tietokannalle, jotta data säilyy, kun kontti käynnistyy uudelleen.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tietokanta-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tietokanta
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # levy voi olla kiinni vain yhdessä kontissa kerrallaan
+  selector:
+    matchLabels:
+      app: tietokanta
+  template:
+    metadata:
+      labels:
+        app: tietokanta
+    spec:
+      containers:
+        - name: postgresql
+          image: quay.io/sclorg/postgresql-16-c9s:latest
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: tietokanta # POSTGRESQL_USER, POSTGRESQL_PASSWORD, POSTGRESQL_DATABASE
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/pgsql/data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: tietokanta-data
+---
+# Service antaa tietokannalle osoitteen "tietokanta:5432" Rahti-projektin sisällä
+# (vrt. docker-compose.yml:n palvelun nimi).
+apiVersion: v1
+kind: Service
+metadata:
+  name: tietokanta
+spec:
+  selector:
+    app: tietokanta
+  ports:
+    - port: 5432
+      targetPort: 5432

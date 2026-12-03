@@ -1,0 +1,20 @@
+{#include pohja}
+
+<h1>Tapahtumat</h1>
+
+<table class="table bg-white">
+    <tr>
+        <th>Tapahtuma</th>
+        <th>Alkaa</th>
+        <th>Paikka</th>
+    </tr>
+    {#for tapahtuma in tapahtumat}
+    <tr>
+        <td><a href="/tapahtumat/{tapahtuma.id}">{tapahtuma.otsikko}</a></td>
+        <td>{tapahtuma.alkamisaika.format('d.M.yyyy HH:mm')}</td>
+        <td>{tapahtuma.tapahtumapaikka.nimi}</td>
+    </tr>
+    {/for}
+</table>
+
+{/include}
